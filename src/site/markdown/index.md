@@ -39,10 +39,10 @@ Use the `--add-opens` flag to open the required packages in the `java.base` modu
 
 ## Example Usage
 
-When invoking the `jar` command, include the specified `--add-exports` and `--add-opens` options in the JVM arguments. For example:
+When running the `java` command, include the specified `--add-exports` and `--add-opens` options in the JVM arguments. For example:
 
 ```shell
-java -jar --add-exports java.xml/com.sun.org.apache.xerces.internal.parsers --add-opens java.base/java.lang java.base/java.util java.base/sun.security.ssl your-application.jar
+java --add-exports java.xml/com.sun.org.apache.xerces.internal.parsers=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/sun.security.ssl=ALL-UNNAMED -jar your-application.jar
 ```
 
 Use it as follows:
