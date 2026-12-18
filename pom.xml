@@ -9,7 +9,7 @@
 
 	<groupId>org.metricshub</groupId>
 	<artifactId>wbem-java</artifactId>
-	<version>1.0.03</version>
+	<version>1.0.04-SNAPSHOT</version>
 
 	<name>WBEM Java Client</name>
 	<description>WBEM Java Client</description>
@@ -38,7 +38,7 @@
 	<scm>
 		<connection>scm:git:https://github.com/metricshub/wbem-java.git</connection>
 		<url>https://github.com/metricshub/wbem-java</url>
-		<tag>v1.0.03</tag>
+		<tag>HEAD</tag>
 	</scm>
 
 	<developers>
@@ -71,7 +71,7 @@
 
 		<!-- Reproducible Build -->
 		<!-- See https://maven.apache.org/guides/mini/guide-reproducible-builds.html -->
-		<project.build.outputTimestamp>2026-12-18T10:51:09Z</project.build.outputTimestamp>
+		<project.build.outputTimestamp>2026-12-18T10:52:44Z</project.build.outputTimestamp>
 	</properties>
 
 	<dependencyManagement>
