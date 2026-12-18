@@ -76,18 +76,43 @@ public class InstanceNode extends AbstractObjectNode {
 	private ArrayList<CIMProperty<?>> iCIMPropAL;
 
 	/**
+	 * Set by the parent ERROR node before init(), consumed by init().
+	 */
+	private boolean iErrorChild;
+
+	/**
+	 * true when this INSTANCE has no CLASSNAME, is a direct child of ERROR and
+	 * may only wrap INSTANCE elements (seen on Hitachi VSP SMI-S providers).
+	 */
+	private boolean iWrapper;
+
+	private ArrayList<CIMInstance> iWrappedInstAL;
+
+	/**
 	 * Ctor.
 	 */
 	public InstanceNode() {
 		super(INSTANCE);
 	}
 
+	/**
+	 * Called by the parent ERROR node before init(): an INSTANCE without
+	 * CLASSNAME is then read as a wrapper of INSTANCE elements.
+	 */
+	void setErrorChild() {
+		this.iErrorChild = true;
+	}
+
 	@Override
 	public void init(Attributes pAttribs, SAXSession pSession) throws SAXException {
+		boolean errorChild = this.iErrorChild;
+		this.iErrorChild = false;
 		this.iLocalPath = pSession.getDefLocalPath();
 		this.iQualiHandler = new QualifiedNodeHandler();
 		this.iCIMPropAL = null;
-		this.iClassName = getClassName(pAttribs);
+		this.iWrappedInstAL = null;
+		this.iWrapper = errorChild && pAttribs.getValue("CLASSNAME") == null;
+		this.iClassName = this.iWrapper ? null : getClassName(pAttribs);
 	}
 
 	/**
@@ -102,20 +127,49 @@ public class InstanceNode extends AbstractObjectNode {
 
 	@Override
 	public void testChild(String pNodeNameEnum) throws SAXException {
+		if (this.iWrapper) {
+			if (pNodeNameEnum == INSTANCE) return;
+			throw new SAXException("CLASSNAME attribute not found!");
+		}
 		for (int i = 0; i < ALLOWED_CHILDREN.length; i++) if (ALLOWED_CHILDREN[i] == pNodeNameEnum) return;
 		throw new SAXException(getNodeName() + " node cannot have " + pNodeNameEnum + " child node!");
 	}
 
 	@Override
 	public void childParsed(Node pChild) {
+		if (this.iWrapper) {
+			if (this.iWrappedInstAL == null) this.iWrappedInstAL = new ArrayList<CIMInstance>();
+			this.iWrappedInstAL.add(((InstanceNode) pChild).getCIMInstance());
+			return;
+		}
 		if (this.iQualiHandler.addQualifierNode(pChild)) return;
 		if (this.iCIMPropAL == null) this.iCIMPropAL = new ArrayList<CIMProperty<?>>();
 		this.iCIMPropAL.add(((AbstractPropertyNode) pChild).getCIMProperty());
 	}
 
 	@Override
-	public void testCompletness() {
-		// all child nodes are optional
+	public void testCompletness() throws SAXException {
+		// all child nodes are optional, but a wrapper without CLASSNAME must wrap
+		if (this.iWrapper && this.iWrappedInstAL == null) throw new SAXException("CLASSNAME attribute not found!");
+	}
+
+	/**
+	 * isWrapper
+	 *
+	 * @return true if this INSTANCE has no CLASSNAME and only wraps INSTANCE
+	 *         elements (allowed only as a direct child of ERROR)
+	 */
+	boolean isWrapper() {
+		return this.iWrapper;
+	}
+
+	/**
+	 * getWrappedCIMInstances
+	 *
+	 * @return the instances wrapped by this INSTANCE, see isWrapper()
+	 */
+	ArrayList<CIMInstance> getWrappedCIMInstances() {
+		return this.iWrappedInstAL;
 	}
 
 	/**

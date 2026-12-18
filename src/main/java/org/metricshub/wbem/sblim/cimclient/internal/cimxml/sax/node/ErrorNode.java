@@ -60,8 +60,13 @@ import org.xml.sax.SAXException;
  *   CODE CDATA #REQUIRED
  *   DESCRIPTION CDATA #IMPLIED
  * </pre>
+ *
+ * An INSTANCE child without CLASSNAME that only wraps INSTANCE elements (seen
+ * on Hitachi VSP SMI-S providers) gives its wrapped instances. NonVolatileIf
+ * is implemented for addChild(), which reaches the INSTANCE child before its
+ * init().
  */
-public class ErrorNode extends Node implements ErrorIf {
+public class ErrorNode extends Node implements ErrorIf, NonVolatileIf {
 	private int iCode;
 
 	private String iDesc;
@@ -106,10 +111,24 @@ public class ErrorNode extends Node implements ErrorIf {
 		);
 	}
 
+	/**
+	 * Marks an INSTANCE child as a direct child of ERROR before its init().
+	 *
+	 * @param pChild
+	 */
+	public void addChild(Node pChild) {
+		if (pChild instanceof InstanceNode) ((InstanceNode) pChild).setErrorChild();
+	}
+
 	@Override
 	public void childParsed(Node pChild) {
 		if (this.iCIMInstAL == null) this.iCIMInstAL = new ArrayList<CIMInstance>();
-		this.iCIMInstAL.add(((InstanceNode) pChild).getCIMInstance());
+		InstanceNode instNode = (InstanceNode) pChild;
+		if (instNode.isWrapper()) {
+			this.iCIMInstAL.addAll(instNode.getWrappedCIMInstances());
+		} else {
+			this.iCIMInstAL.add(instNode.getCIMInstance());
+		}
 	}
 
 	@Override
